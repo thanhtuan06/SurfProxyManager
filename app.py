@@ -33,6 +33,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from logging.handlers import RotatingFileHandler
 from urllib.parse import parse_qs, quote, urlparse
 
+import pia
+import ovpn
+
 # ----------------------------------------------------------------------------- đường dẫn
 FROZEN = getattr(sys, "frozen", False)
 BASE = os.path.dirname(os.path.abspath(sys.executable if FROZEN else __file__))
@@ -85,9 +88,9 @@ def now():
 def safe_name(name):
     name = os.path.basename(name or "").strip()
     name = re.sub(r"[^\w.\-]+", "_", name, flags=re.UNICODE)
-    if not name.lower().endswith(".conf"):
+    if not name.lower().endswith((".conf", ".ovpn")):
         name += ".conf"
-    return name[:120]
+    return name[:-5][:115] + name[-5:]
 
 
 def parse_wg(text):
@@ -271,7 +274,13 @@ def wp_version():
 
 # ----------------------------------------------------------------------------- tiện ích nhận diện & NordVPN
 def detect_provider(endpoint="", conf_name=""):
+    if conf_name.lower().endswith(".ovpn"):
+        return next((p for p in ovpn.PROVIDERS if conf_name.lower().startswith(p + "_")), "custom")
     s = f"{endpoint} {conf_name}".lower()
+    if conf_name.lower().startswith("proton_") or "protonvpn." in endpoint.lower():
+        return "proton"
+    if conf_name.lower().startswith("pia_") or "piaservers.net" in s or "privateinternetaccess.com" in s:
+        return "pia"
     if "nordvpn" in s or "nord" in conf_name.lower():
         return "nordvpn"
     if "surfshark" in s or "surf" in conf_name.lower():
@@ -447,6 +456,7 @@ class Manager:
         self.lock = threading.RLock()
         self.settings = dict(DEFAULT_SETTINGS)
         self.tunnels = {}            # id -> dict cấu hình
+        self.ovpn_auth = {}         # session-only credentials by profile
         self.rt = {}                 # id -> Runtime
         self.stop_evt = threading.Event()
         self._load()
@@ -487,13 +497,18 @@ class Manager:
             for c in t["confs"]:
                 used.setdefault(c, []).append(t["name"])
         for name in sorted(os.listdir(CONF_DIR)):
-            if not name.lower().endswith(".conf"):
+            if not name.lower().endswith((".conf", ".ovpn")):
                 continue
             try:
-                with open(os.path.join(CONF_DIR, name), encoding="utf-8") as f:
-                    c = parse_wg(f.read())
-                ep = c.get("peer", {}).get("endpoint", "")
-                key = hashlib.sha256(c.get("interface", {}).get("privatekey", "").encode()).hexdigest()[:8]
+                content = self.read_conf(name)
+                if name.lower().endswith(".ovpn"):
+                    _, endpoints = ovpn.parse_profile(content)
+                    host, port, _ = endpoints[0]
+                    ep, key = f"{host}:{port}", ""
+                else:
+                    c = parse_wg(content)
+                    ep = c.get("peer", {}).get("endpoint", "")
+                    key = hashlib.sha256(c.get("interface", {}).get("privatekey", "").encode()).hexdigest()[:8]
             except Exception:
                 ep, key = "?", "?"
             res.append({"name": name, "endpoint": ep, "key": key, "used_by": used.get(name, []),
@@ -501,8 +516,11 @@ class Manager:
         return res
 
     def add_conf(self, filename, content):
-        validate_wg(content)
         name = safe_name(filename)
+        if name.lower().endswith(".ovpn"):
+            ovpn.parse_profile(content)
+        else:
+            validate_wg(content)
         with open(os.path.join(CONF_DIR, name), "w", encoding="utf-8", newline="\n") as f:
             f.write(content.replace("\r\n", "\n"))
         return name
@@ -515,6 +533,7 @@ class Manager:
         p = os.path.join(CONF_DIR, name)
         if os.path.isfile(p):
             os.remove(p)
+        self.ovpn_auth.pop(name, None)
 
     def read_conf(self, name):
         with open(os.path.join(CONF_DIR, safe_name(name)), encoding="utf-8") as f:
@@ -542,10 +561,13 @@ class Manager:
     def _clean(self, data, tid=None):
         confs = [safe_name(c) for c in data.get("confs", []) if c]
         if not confs:
-            raise ValueError("Chọn ít nhất 1 file cấu hình WireGuard")
+            raise ValueError("Chọn ít nhất 1 file cấu hình VPN")
         for c in confs:
             if not os.path.isfile(os.path.join(CONF_DIR, c)):
                 raise ValueError(f"Không có file {c}")
+        openvpn = confs[0].lower().endswith(".ovpn")
+        if any(c.lower().endswith(".ovpn") != openvpn for c in confs):
+            raise ValueError("Chọn các file cùng giao thức cho một tunnel.")
         sp, hp = int(data.get("socks_port") or 0), int(data.get("http_port") or 0)
         for p in (sp, hp):
             if not 1024 <= p <= 65535:
@@ -561,6 +583,12 @@ class Manager:
         user, pw = str(data.get("username", "")).strip(), str(data.get("password", "")).strip()
         if bool(user) != bool(pw):
             raise ValueError("Nhập đủ cả tên đăng nhập và mật khẩu, hoặc để trống cả hai")
+        if openvpn and bind != "127.0.0.1":
+            raise ValueError("Tunnel OpenVPN chỉ lắng nghe tại 127.0.0.1.")
+        if openvpn and user and (not re.fullmatch(r"[!-~]{1,255}", user)
+                                 or not re.fullmatch(r"[!-~]{1,255}", pw)
+                                 or any(c in user + pw for c in '"\\#')):
+            raise ValueError("Tài khoản proxy OpenVPN cần ký tự ASCII, không có dấu cách, nháy kép, dấu gạch chéo ngược hoặc #.")
         if bind == "0.0.0.0" and not user:
             raise ValueError("Mở proxy ra mạng LAN (0.0.0.0) bắt buộc phải đặt tài khoản/mật khẩu")
         return {
@@ -669,7 +697,14 @@ class Manager:
             t["enabled"] = True
             if self._running(tid) or self.stop_evt.is_set():
                 return
-            if not os.path.isfile(WP_EXE):
+            conf_name = t["confs"][t.get("conf_index", 0) % len(t["confs"])]
+            is_ovpn = conf_name.lower().endswith(".ovpn")
+            if is_ovpn and conf_name not in self.ovpn_auth:
+                rt.status, rt.error = "error", "Cần nhập thông tin OpenVPN trong Chi tiết tunnel."
+                rt.retry_at = float("inf")
+                self.save()
+                return
+            if not is_ovpn and not os.path.isfile(WP_EXE):
                 rt.status, rt.error = "error", "Chưa có wireproxy — bấm 'Tải wireproxy' trong phần Cài đặt"
                 self.save()
                 return
@@ -680,24 +715,27 @@ class Manager:
                     rt.retry_at = now() + 15
                     self.save()
                     return
-            conf_name = t["confs"][t.get("conf_index", 0) % len(t["confs"])]
             try:
                 text = self.read_conf(conf_name)
-                validate_wg(text)
+                if not is_ovpn:
+                    validate_wg(text)
             except Exception as e:
                 rt.status, rt.error = "error", f"Lỗi file {conf_name}: {e}"
                 self.save()
                 return
-            ep, ep_ip, warn = self._choose_endpoint(tid, text)
-            wg_path = os.path.join(RUN_DIR, tid + ".wg.conf")
-            cfg_path = os.path.join(RUN_DIR, tid + ".wireproxy.conf")
-            with open(wg_path, "w", encoding="utf-8", newline="\n") as f:
-                f.write(build_wg_runtime(text, ep, self.settings["keepalive"]))
-            auth = f"Username = {t['username']}\nPassword = {t['password']}\n" if t["username"] else ""
-            with open(cfg_path, "w", encoding="utf-8", newline="\n") as f:
-                f.write(f"WGConfig = {wg_path.replace(os.sep, '/')}\n\n"
-                        f"[Socks5]\nBindAddress = {t['bind']}:{t['socks_port']}\n{auth}\n"
-                        f"[http]\nBindAddress = {t['bind']}:{t['http_port']}\n{auth}")
+            if is_ovpn:
+                ep, ep_ip, warn = "", "", ""
+            else:
+                ep, ep_ip, warn = self._choose_endpoint(tid, text)
+                wg_path = os.path.join(RUN_DIR, tid + ".wg.conf")
+                cfg_path = os.path.join(RUN_DIR, tid + ".wireproxy.conf")
+                with open(wg_path, "w", encoding="utf-8", newline="\n") as f:
+                    f.write(build_wg_runtime(text, ep, self.settings["keepalive"]))
+                auth = f"Username = {t['username']}\nPassword = {t['password']}\n" if t["username"] else ""
+                with open(cfg_path, "w", encoding="utf-8", newline="\n") as f:
+                    f.write(f"WGConfig = {wg_path.replace(os.sep, '/')}\n\n"
+                            f"[Socks5]\nBindAddress = {t['bind']}:{t['socks_port']}\n{auth}\n"
+                            f"[http]\nBindAddress = {t['bind']}:{t['http_port']}\n{auth}")
             logf_path = os.path.join(LOG_DIR, tid + ".log")
             if os.path.isfile(logf_path) and os.path.getsize(logf_path) > 1_000_000:
                 os.replace(logf_path, logf_path + ".old")
@@ -705,10 +743,15 @@ class Manager:
             logf.write(f"\n==== {time.strftime('%Y-%m-%d %H:%M:%S')} khởi động {conf_name} -> {ep}\n".encode())
             logf.flush()
             try:
-                rt.proc = subprocess.Popen([WP_EXE, "-c", cfg_path], stdout=logf, stderr=subprocess.STDOUT,
-                                           stdin=subprocess.DEVNULL, cwd=RUN_DIR, creationflags=NO_WINDOW)
+                if is_ovpn:
+                    rt.proc, ep = ovpn.launch(t, text, self.ovpn_auth[conf_name], rt.restarts,
+                                              logf, NO_WINDOW)
+                else:
+                    rt.proc = subprocess.Popen([WP_EXE, "-c", cfg_path], stdout=logf, stderr=subprocess.STDOUT,
+                                               stdin=subprocess.DEVNULL, cwd=RUN_DIR, creationflags=NO_WINDOW)
             except Exception as e:
-                rt.status, rt.error = "error", f"Không chạy được wireproxy: {e}"
+                rt.status, rt.error = "error", f"Không khởi động được tunnel: {e}"
+                rt.retry_at = now() + 15
                 logf.close()
                 self.save()
                 return
@@ -726,7 +769,10 @@ class Manager:
         rt = self.rt[tid]
         p = rt.proc
         if p and p.poll() is None:
-            p.terminate()
+            if p.stdin is not None:
+                ovpn.stop(p, tid, NO_WINDOW)
+            if p.poll() is None:
+                p.terminate()
             try:
                 p.wait(4)
             except subprocess.TimeoutExpired:
@@ -803,7 +849,8 @@ class Manager:
                 rt.latency = None
                 msg = str(getattr(e, "reason", e))[:160]
                 rt.error = f"Kiểm tra lỗi ({rt.fails}/{self.settings['fail_threshold']}): {msg}"
-                grace = now() - rt.started_at < 20
+                is_ovpn = t["confs"][t.get("conf_index", 0) % len(t["confs"])].lower().endswith(".ovpn")
+                grace = now() - rt.started_at < (100 if is_ovpn else 20)
                 if rt.status == "online" or not grace:
                     rt.status = "degraded"
                 if rt.fails >= int(self.settings["fail_threshold"]) and not grace:
@@ -837,7 +884,7 @@ class Manager:
                         if rt.proc is not None and rt.proc.poll() is not None:
                             code = rt.proc.returncode
                             last = tail(os.path.join(LOG_DIR, tid + ".log"), 600).strip().splitlines()
-                            rt.error = f"wireproxy đã thoát (mã {code}): {last[-1] if last else ''}"[:220]
+                            rt.error = f"Tiến trình tunnel đã thoát (mã {code}): {last[-1] if last else ''}"[:220]
                             rt.status = "recovering"
                             rt.proc = None
                             rt.backoff = min(60, max(5, rt.backoff * 2))
@@ -867,12 +914,14 @@ class Manager:
             for tid, t in self.tunnels.items():
                 rt = self.rt[tid]
                 conf = t["confs"][t.get("conf_index", 0) % len(t["confs"])]
-                try:
-                    k = hashlib.sha256(parse_wg(self.read_conf(conf))["interface"]["privatekey"].encode()).hexdigest()[:8]
-                except Exception:
-                    k = "?"
-                keys.setdefault(k, 0)
-                keys[k] += 1
+                is_ovpn = conf.lower().endswith(".ovpn")
+                k = ""
+                if not is_ovpn:
+                    try:
+                        k = hashlib.sha256(parse_wg(self.read_conf(conf))["interface"]["privatekey"].encode()).hexdigest()[:8]
+                    except Exception:
+                        k = "?"
+                    keys[k] = keys.get(k, 0) + 1
                 d = {k2: v for k2, v in t.items()}
                 d.update({
                     "status": rt.status if t["enabled"] or rt.status == "error" else "stopped",
@@ -880,6 +929,7 @@ class Manager:
                     "colo": rt.colo, "latency": rt.latency, "last_check": rt.last_check,
                     "restarts": rt.restarts, "uptime": int(now() - rt.started_at) if self._running(tid) else 0,
                     "endpoint": rt.endpoint, "active_conf": conf, "key": k, "history": rt.history,
+                    "protocol": "openvpn" if is_ovpn else "wireguard",
                     "provider": detect_provider(rt.endpoint or t.get("endpoint", ""), conf),
                     "next_rotate": int(rt.last_rotate + t["rotate_minutes"] * 60 - now())
                     if t["rotate_minutes"] and self._running(tid) else None,
@@ -968,13 +1018,23 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, {"countries": nord_get_countries()})
             except Exception as e:
                 return self._send(500, {"error": str(e)})
+        if u.path == "/api/pia/regions":
+            try:
+                return self._send(200, {"regions": [
+                    {"id": item["id"], "name": item["name"]} for item in pia.regions()
+                ]})
+            except ValueError as e:
+                return self._send(502, {"error": str(e)})
         m = re.match(r"^/api/tunnels/(\w+)/log$", u.path)
         if m:
             return self._send(200, {"log": tail(os.path.join(LOG_DIR, m.group(1) + ".log"))})
         m = re.match(r"^/api/confs/([^/]+)$", u.path)
         if m:
             try:
-                text = M.read_conf(urllib.request.unquote(m.group(1)))
+                name = urllib.request.unquote(m.group(1))
+                if name.lower().endswith(".ovpn"):
+                    return self._send(403, {"error": "File OpenVPN có thể chứa khóa riêng."})
+                text = M.read_conf(name)
                 text = re.sub(r"(?im)^(\s*PrivateKey\s*=\s*).+$", r"\1(ẩn)", text)
                 return self._send(200, {"content": text})
             except OSError:
@@ -1004,10 +1064,52 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(500, {"error": str(e)})
 
     def _route(self, path, d):
+        if path in {"/api/ovpn/import", "/api/ovpn/auth"}:
+            if not ipaddress.ip_address(self.client_address[0]).is_loopback:
+                raise ValueError("Hãy nhập thông tin OpenVPN trên máy đang chạy Surf Proxy Manager.")
+            auth = [d.get("username"), d.get("password")]
+            if not all(isinstance(value, str) and value and len(value) <= 255
+                       and not any(char in value for char in "\r\n\x00") for value in auth):
+                raise ValueError("Nhập tên đăng nhập và mật khẩu OpenVPN hợp lệ.")
+            with M.lock:
+                if path == "/api/ovpn/auth":
+                    tid = d["id"]
+                    tunnel = M.tunnels[tid]
+                    for name in tunnel["confs"]:
+                        if not name.lower().endswith(".ovpn"):
+                            raise ValueError("Tunnel này không dùng OpenVPN.")
+                    for name in tunnel["confs"]:
+                        M.ovpn_auth[name] = auth
+                    M.rt[tid].retry_at = 0
+                    if tunnel["enabled"] and not M._running(tid):
+                        M.start(tid)
+                    return
+                provider = d.get("provider")
+                if provider not in ovpn.PROVIDERS:
+                    raise ValueError("Chọn ExpressVPN hoặc HMA.")
+                files = d.get("files") or []
+                if not 1 <= len(files) <= 20:
+                    raise ValueError("Chọn từ 1 đến 20 file .ovpn.")
+                saved, errors = [], []
+                for item in files:
+                    original = item["name"]
+                    try:
+                        if not original.lower().endswith(".ovpn"):
+                            raise ValueError("Cần file .ovpn.")
+                        label = safe_name(original)[:-5][:75]
+                        name = M.add_conf(f"{provider}_{label}_{secrets.token_hex(4)}.ovpn", item["content"])
+                        M.ovpn_auth[name] = auth
+                        saved.append(name)
+                    except (OSError, ValueError) as e:
+                        errors.append(f"{original}: {e}")
+                created = M.bulk_create(saved, {"enabled": True, "random_server": False}) if d.get("auto_create") else []
+                return {"saved": saved, "created": len(created), "errors": errors}
         if path == "/api/confs/upload":
             names, errors = [], []
             for f in d.get("files", []):
                 try:
+                    if f["name"].lower().endswith(".ovpn"):
+                        raise ValueError("Dùng mục ExpressVPN hoặc HMA để nạp file OpenVPN.")
                     names.append(M.add_conf(f["name"], f["content"]))
                 except Exception as e:
                     errors.append(f"{f.get('name')}: {e}")
@@ -1063,6 +1165,23 @@ class Handler(BaseHTTPRequestHandler):
             count = max(1, min(10, int(d.get("count", 1))))
             auto = bool(d.get("auto_create", True))
             return nord_generate_configs(M, token, cid, count, auto_create=auto)
+        if path == "/api/pia/generate":
+            if not ipaddress.ip_address(self.client_address[0]).is_loopback:
+                raise ValueError("Hãy mở Web UI trên chính máy chạy Surf Proxy Manager để đăng nhập PIA.")
+            region = d.get("region", "")
+            configs = pia.generate_configs(
+                d.get("username", "").strip(), d.get("password", ""), region,
+                os.path.join(WEB_DIR, "pia-ca.pem"), d.get("count", 1),
+            )
+            with M.lock:
+                names = [
+                    M.add_conf(f"pia_{region}_{secrets.token_hex(4)}.conf", content)
+                    for content in configs
+                ]
+                created = M.bulk_create(names, {"enabled": True, "random_server": False}) if d.get("auto_create", True) else []
+            if "count" not in d:
+                return {"saved": names[0], "created": created[0] if created else None}
+            return {"saved": names, "created": created}
         if path == "/api/shutdown":
             threading.Thread(target=shutdown, daemon=True).start()
             return

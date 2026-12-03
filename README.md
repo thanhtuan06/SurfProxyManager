@@ -14,7 +14,7 @@ GPM profile C ──► 127.0.0.1:20003 ─► wireproxy ─► Surfshark JP  �
                   Surf Proxy Manager: bật/tắt, kiểm tra IP, tự phục hồi, xoay IP
 ```
 
-Ứng dụng chỉ dùng thư viện chuẩn của Python, không cần `pip install`.
+Các tính năng Surfshark và NordVPN chỉ dùng thư viện chuẩn của Python. Tính năng tạo cấu hình PIA cần thư viện `cryptography`.
 
 ## Cài đặt (một lần)
 
@@ -43,6 +43,37 @@ GPM profile C ──► 127.0.0.1:20003 ─► wireproxy ─► Surfshark JP  �
    - Chọn số lượng Proxy muốn tạo (ví dụ 1, 3, 5...).
    - Bấm **Tạo Proxy NordVPN**. Hệ thống sẽ tự động lấy khóa, tìm máy chủ tối ưu và mở proxy ngay lập tức!
    *(Nếu bạn đã có sẵn file `.conf` NordLynx tải từ trước, bạn vẫn có thể nạp trực tiếp qua nút "Nạp file .conf").*
+
+## Sử dụng với Private Internet Access (PIA)
+
+1. Nếu chạy từ mã nguồn, chạy `install_pia.bat` một lần để cài thư viện tạo khóa WireGuard. Bản EXE đóng gói mới đi kèm thư viện này.
+2. Khởi động lại ứng dụng và mở Web UI trên chính máy chạy Surf Proxy Manager tại `http://127.0.0.1:8686`.
+3. Bấm **Thêm PIA**, nhập tài khoản và mật khẩu VPN của PIA, chọn khu vực và nhập số lượng proxy (1–10), rồi bấm **Tạo cấu hình PIA**. Giữ **Tạo và bật tunnel ngay** để mở cả cổng SOCKS5 và HTTP.
+
+Ứng dụng dùng tài khoản và mật khẩu để lấy token đăng nhập trong lần tạo cấu hình. Chỉ file WireGuard đã tạo được lưu trong `data/configs/`. Mỗi proxy dùng một khóa WireGuard riêng. Các proxy có thể dùng chung IP thoát dù đã được cấp cổng riêng. Nếu máy chủ không còn chấp nhận khóa đã đăng ký, hãy tạo lại cấu hình bằng **Thêm PIA**.
+
+## Sử dụng với Proton VPN
+
+1. Đăng nhập [Proton VPN](https://account.protonvpn.com/downloads), vào **Downloads → WireGuard configuration**, chọn máy chủ và tải file `.conf`.
+2. Trong Surf Proxy Manager, chọn **Thêm proxy → Proton VPN** rồi nạp một hoặc nhiều file.
+3. Giữ tùy chọn tự tạo tunnel để mở một cổng SOCKS5 và một cổng HTTP cho mỗi file. Dùng bộ lọc **Proton VPN** để xem các tunnel vừa thêm.
+
+Thông tin đăng nhập được nhập trên trang Proton VPN. Surf Proxy Manager dùng file WireGuard đã tải. Với nhiều kết nối, xem [hướng dẫn WireGuard của Proton VPN](https://protonvpn.com/support/wireguard-configurations).
+
+## ExpressVPN và HMA qua OpenVPN
+
+Cần Docker Desktop chạy **Linux containers** và Docker Engine 28 trở lên. Từ thư mục dự án, dựng image một lần:
+
+```powershell
+docker build -t surfproxy-openvpn:local ./openvpn
+```
+
+- **ExpressVPN** — Tải file `.ovpn` theo vị trí trong **Advanced setup → Manual Configuration**. Dùng tên đăng nhập và mật khẩu OpenVPN hiện trong mục đó. [Hướng dẫn ExpressVPN](https://www.expressvpn.com/support/vpn-setup/manual-config-for-windows-with-openvpn/)
+- **HMA** — Cần file `.ovpn` và thông tin OpenVPN còn hiệu lực từ HMA. Ứng dụng nhập file có sẵn. Khả năng tải cấu hình hiện hành từ HMA chưa được xác nhận.
+- Khởi động lại Surf Proxy Manager sau khi cập nhật mã nguồn. Chọn **Thêm proxy → ExpressVPN** hoặc **HMA**. Có thể nạp tối đa 20 file cùng thông tin đăng nhập trong một lần. File phải dùng IPv4 TCP hoặc UDP, TUN và có chứng chỉ CA nhúng. Một số tùy chọn của client hoặc file cũ có thể bị từ chối.
+- Mỗi tunnel chạy trong một container riêng. Hai cổng chỉ được công bố tại `127.0.0.1`. Trình kiểm tra kết nối đo IP thoát qua proxy HTTP như với WireGuard. Thông tin đăng nhập VPN chỉ giữ trong phiên. Sau khi mở lại ứng dụng, vào **Chi tiết tunnel → Đăng nhập OpenVPN** để cấp lại thông tin.
+
+Trước khi dùng với profile GPM đang chạy, thử hai tunnel ở hai vị trí. So sánh IP qua cả SOCKS5 và HTTP. Dừng một tunnel và xác nhận cổng của nó mất kết nối, tunnel còn lại vẫn chạy, và IP trực tiếp của Windows giữ nguyên.
 
 ## Tạo proxy
 
@@ -103,7 +134,7 @@ Web UI cũng có thể mở ra LAN (Cài đặt → Web UI lắng nghe trên: C�
 ## Giới hạn cần biết
 
 - **Chỉ TCP.** wireproxy không chuyển UDP qua SOCKS5. Duyệt web, API, đăng nhập đều là TCP nên không ảnh hưởng; WebRTC do GPM Login tự giả lập.
-- **Chỉ WireGuard, không OpenVPN.** Trên Windows, mỗi kết nối OpenVPN cần một card mạng TAP/Wintun riêng, quyền Admin, và phải can thiệp bảng route để từng proxy đi đúng tunnel; chạy nhiều kết nối cùng lúc dễ xung đột và làm hỏng mạng thật của máy. WireGuard userspace tránh được toàn bộ chuyện này, nhanh hơn và nhẹ hơn, nên ứng dụng chỉ hỗ trợ WireGuard.
+- **OpenVPN** dùng Docker Linux containers cho ExpressVPN và HMA. WireGuard vẫn chạy qua wireproxy.
 - **IP là IP datacenter của VPN,** không phải IP dân cư. Nhiều người dùng chung IP Surfshark, nên một số nền tảng có thể đánh giá điểm tin cậy thấp hơn IP dân cư.
 - **Điều khoản:** tài khoản Surfshark dành cho sử dụng cá nhân. Không bán lại hay chia sẻ proxy công khai ra Internet. Việc chạy nhiều tài khoản trên các nền tảng (Facebook, Google, TikTok, sàn TMĐT...) cũng phải tuân theo điều khoản của từng nền tảng.
 

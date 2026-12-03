@@ -9,17 +9,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#EDF0F3; --panel:#FFFFFF; --ink:#17212B; --muted:#5B6875; --line:#D5DBE1; --soft:#F5F7F9;
-  --accent:#2B50C8; --accent-ink:#FFFFFF; --ok:#178A55; --warn:#B7791F; --bad:#C0392B; --idle:#9AA5B1;
-  --sans:"Barlow",system-ui,"Segoe UI",Roboto,sans-serif;
-  --cond:"Barlow Semi Condensed","Arial Narrow","Segoe UI",sans-serif;
-  color-scheme:light;
-}
-@media (prefers-color-scheme:dark){:root{
-  --bg:#141B22; --panel:#1C252E; --ink:#E4E9EE; --muted:#93A0AD; --line:#2C3843; --soft:#222C36;
-  --accent:#6F8CF0; --accent-ink:#0E1624; --ok:#3CC58A; --warn:#E0A83E; --bad:#EE6B5E; --idle:#5E6B78;
+  --bg:#0e1724; --panel:#152132; --ink:#edf3fb; --muted:#a9b8cb; --line:#304055; --soft:#1b2a3e;
+  --accent:#86aaff; --accent-ink:#101e38; --ok:#64dcb0; --warn:#f1c371; --bad:#ff9693; --idle:#8090a3;
+  --sans:"Barlow",system-ui,"Segoe UI",sans-serif;
+  --cond:"Barlow Semi Condensed","Segoe UI",sans-serif;
+  --mono:Consolas,monospace;
   color-scheme:dark;
-}}
+}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--sans)}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -57,6 +53,7 @@ header .actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .row{display:grid;grid-template-columns:28px 18px minmax(150px,1.3fr) 132px 118px minmax(170px,1.2fr) 150px 140px;align-items:center;gap:10px;padding:12px 14px;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}
+.row.head span:last-child{text-align:right}
 .row.head{background:var(--soft);font-size:12.5px;color:var(--muted);padding-top:8px;padding-bottom:8px}
 .row.picked{background:color-mix(in srgb,var(--accent) 7%,var(--panel))}
 .led{width:11px;height:11px;border-radius:50%;background:var(--idle)}
@@ -97,6 +94,7 @@ dialog form,dialog .body{padding:20px 22px}
 dialog h3{font:600 21px var(--cond);margin:0 0 14px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
 .grid .full{grid-column:1/-1}
+label[hidden],label.check[hidden]{display:none}
 label{display:block;font-size:13px;color:var(--muted)}
 label > input,label > select,label > textarea{display:block;width:100%;margin-top:4px;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:7px 10px;color:var(--ink)}
 label.check{display:flex;gap:8px;align-items:flex-start;color:var(--ink);font-size:14px}
@@ -120,10 +118,50 @@ textarea.out{font:13px/1.5 Consolas,monospace;min-height:190px}
 .badge.surfshark{background:#E0F2FE;color:#0369A1;border:1px solid #BAE6FD}
 .badge.nordvpn{background:#E0E7FF;color:#3730A3;border:1px solid #C7D2FE}
 .badge.custom{background:var(--soft);color:var(--muted);border:1px solid var(--line)}
-@media (prefers-color-scheme:dark){
-  .badge.surfshark{background:#082F49;color:#7DD3FC;border-color:#0369A1}
-  .badge.nordvpn{background:#1E1B4B;color:#A5B4FC;border-color:#3730A3}
+
+.badge.surfshark{background:#123544;color:#90e3ed;border-color:#265564}
+.badge.nordvpn{background:#23345a;color:#bacdff;border-color:#3a5180}
+.badge.proton{background:#263463;color:#c3cfff;border:1px solid #4859a0}
+.badge.pia{background:#2f284a;color:#dfc4ff;border:1px solid #594775}
+.wrap{max-width:1390px}
+header{align-items:center}
+header .brand{color:var(--muted);font-size:13px;margin-bottom:4px}
+header h1{font-size:34px}
+.tally{margin-top:12px}
+.filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:16px 0}
+.filters select,.filters input{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:7px 10px}
+.filters input{margin-left:auto;min-width:min(250px,100%)}
+#providers{display:flex;gap:5px;flex-wrap:wrap}
+#providers button[aria-pressed=true]{background:var(--soft);border-color:var(--accent);color:var(--accent)}
+.bar[hidden]{display:none}
+.bulk{margin-bottom:10px;padding:8px 10px;border:1px solid var(--line);background:var(--soft);border-radius:8px}
+.port .n,.exit .ip,.latency{font-family:var(--mono)}
+.port .n{font-size:16px}
+.port .n::after{content:" ⧉";font:14px var(--sans);color:var(--muted)}
+.name button{border:0;background:none;padding:0;color:var(--ink);cursor:pointer;text-align:left;max-width:100%}
+.name button:hover{color:var(--accent)}
+.health .latency{display:block;color:var(--muted);margin-top:2px}
+#dlgDetails{position:fixed;inset:0 0 0 auto;margin:0;width:min(480px,100vw);height:100dvh;max-height:none;border-radius:0}
+.details{margin:0;display:grid;grid-template-columns:auto 1fr;gap:9px 16px}
+.details dt{color:var(--muted)}
+.details dd{margin:0;overflow-wrap:anywhere}
+#piaRetry{margin-top:8px}
+#list{overflow-x:auto}
+#list .row{
+  grid-template-columns:24px minmax(140px,1.2fr) minmax(83px,.7fr) 70px minmax(100px,.85fr)
+    minmax(130px,1fr) minmax(145px,1.15fr) 70px 170px;
+  min-width:1030px;
 }
+#list .row.head{display:grid}
+#list .row .name,#list .row .exit,#list .row .health,#list .row .ops{grid-column:auto}
+#list .row .ops{justify-content:flex-end}
+#list .port{white-space:nowrap}
+.tunnel-status{display:flex;align-items:center;gap:8px}
+.tunnel-status .led{flex:none;width:8px;height:8px}
+.mode{font-size:13px;color:var(--muted)}
+.mode small{display:block}
+@media(max-width:900px){.filters input{margin-left:0}}
+@media(max-width:550px){.filters input{width:100%}.wrap{padding-inline:12px}}
 
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:6px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.show{opacity:1}
@@ -143,52 +181,140 @@ textarea.out{font:13px/1.5 Consolas,monospace;min-height:190px}
 <body>
 <div class="wrap">
   <header>
-    <h1>Surf Proxy Manager</h1>
-    <div class="tally" id="tally"></div>
+    <div>
+      <div class="brand">Surf Proxy Manager</div>
+      <h1>Quản lý Proxy</h1>
+      <div class="tally" id="tally"></div>
+    </div>
     <div class="actions">
-      <button class="btn" data-open="dlgImport">Nạp file .conf</button>
-      <button class="btn" data-open="dlgNord" id="btnNord">Thêm NordVPN</button>
-      <button class="btn primary" data-open="dlgTunnel" id="btnNew">Tạo tunnel</button>
-      <button class="btn" data-open="dlgSettings" aria-label="Cài đặt">Cài đặt</button>
+      <button class="btn primary" data-open="dlgAdd">+ Thêm proxy</button>
+      <button class="btn" data-open="dlgSettings">Cài đặt</button>
     </div>
   </header>
 
   <div id="banner"></div>
 
   <div class="tabs" role="tablist">
-    <button role="tab" aria-selected="true" data-tab="tunnels">Tunnel</button>
-    <button role="tab" aria-selected="false" data-tab="confs">File cấu hình</button>
+    <button role="tab" aria-selected="true" data-tab="tunnels">Proxy</button>
+    <button role="tab" aria-selected="false" data-tab="confs">Cấu hình WireGuard</button>
   </div>
 
   <section id="tab-tunnels">
-    <div class="bar">
-      <span class="sel" id="selInfo">Chọn tunnel để thao tác hàng loạt</span>
+    <div class="filters">
+      <div id="providers" role="group" aria-label="Nhà cung cấp"></div>
+      <select id="statusFilter" aria-label="Trạng thái">
+        <option value="">Mọi trạng thái</option>
+        <option value="online">Đang chạy</option>
+        <option value="connecting">Đang kết nối</option>
+        <option value="problem">Có lỗi</option>
+        <option value="stopped">Đã tắt</option>
+      </select>
+      <select id="portProtocol" aria-label="Giao thức cổng">
+        <option value="socks5">Cổng SOCKS5</option>
+        <option value="http">Cổng HTTP</option>
+      </select>
+      <input type="search" id="q" aria-label="Tìm tunnel" placeholder="Tìm theo tên, cổng, IP, quốc gia">
+    </div>
+    <div class="bar bulk" id="bulkBar" hidden>
+      <span class="sel" id="selInfo"></span>
+      <button class="btn small" id="clearPicked">Bỏ chọn</button>
       <button class="btn small" data-bulk="start">Bật</button>
       <button class="btn small" data-bulk="stop">Tắt</button>
       <button class="btn small" data-bulk="rotate">Đổi IP</button>
-      <button class="btn small" id="btnExport">Xuất cho GPM Login</button>
+      <button class="btn small" id="btnExport">Xuất GPM Login</button>
       <button class="btn small danger" data-bulk="delete">Xóa</button>
-      <input type="search" id="q" placeholder="Lọc theo tên, cổng, IP, quốc gia">
+
     </div>
     <div class="panel" id="list"></div>
   </section>
 
   <section id="tab-confs" hidden>
     <div class="bar">
-      <span class="sel">File cấu hình WireGuard từ Surfshark, NordVPN hoặc cấu hình tùy chỉnh. Khóa riêng (PrivateKey) không bao giờ hiển thị ở đây.</span>
+      <span class="sel">Quản lý file WireGuard đã nhập hoặc tạo từ nhà cung cấp.</span>
     </div>
     <div class="panel confs" id="confList"></div>
   </section>
 </div>
 
+<dialog id="dlgAdd"><div class="body">
+  <h3>Thêm proxy</h3>
+  <div class="grid">
+    <button class="btn" data-source="dlgPia">PIA</button>
+    <button class="btn" data-source="dlgNord">NordVPN</button>
+    <button class="btn" data-source="protonImport">Proton VPN</button>
+    <button class="btn" data-source="expressvpn">ExpressVPN</button>
+    <button class="btn" data-source="hma">HMA</button>
+    <button class="btn" data-source="dlgImport">Nhập file WireGuard</button>
+    <button class="btn" data-source="dlgTunnel">Tạo tunnel tùy chỉnh</button>
+  </div>
+  <div class="foot"><button class="btn" data-close>Đóng</button></div>
+</div></dialog>
+<dialog id="dlgDetails"><div class="body">
+  <h3 id="detailsName"></h3>
+  <dl class="details" id="detailsList"></dl>
+  <div class="foot">
+    <button class="btn" data-close>Đóng</button>
+    <button class="btn" id="detailsAuth" hidden>Đăng nhập OpenVPN</button>
+    <button class="btn" id="detailsLog">Nhật ký</button>
+    <button class="btn primary" id="detailsEdit">Sửa tunnel</button>
+  </div>
+</div></dialog>
+
+<dialog id="dlgOvpn"><form id="fOvpn" method="dialog">
+  <h3 id="ovpnTitle"></h3>
+  <p class="hint" id="ovpnHelp"></p>
+  <div class="grid">
+    <label>Tên đăng nhập OpenVPN<input id="ovpnUser" autocomplete="off" maxlength="255" required></label>
+    <label>Mật khẩu OpenVPN<input type="password" id="ovpnPassword" autocomplete="off" maxlength="255" required></label>
+    <label class="full" id="ovpnFilesLabel">File OpenVPN (.ovpn)
+      <input type="file" id="ovpnFiles" accept=".ovpn" multiple>
+    </label>
+    <label class="full check" id="ovpnAutoLabel"><input type="checkbox" id="ovpnAuto" checked> Tạo và bật tunnel cho mỗi file</label>
+  </div>
+  <p class="hint" id="ovpnMsg" role="status"></p>
+  <div class="foot">
+    <button class="btn" type="button" data-close>Đóng</button>
+    <button class="btn primary" id="ovpnSubmit">Lưu</button>
+  </div>
+</form></dialog>
+
 <!-- Nạp file -->
 <dialog id="dlgImport"><div class="body">
-  <h3>Nạp file cấu hình WireGuard</h3>
+  <h3 id="importTitle">Nạp file cấu hình WireGuard</h3>
+  <p id="protonHelp" class="hint" hidden>Đăng nhập <a href="https://account.protonvpn.com/downloads" target="_blank" rel="noopener noreferrer">Proton VPN</a>, chọn Downloads → WireGuard configuration và tải file .conf cho từng máy chủ.</p>
   <div class="drop" id="drop" tabindex="0">Kéo thả các file <b>.conf</b> vào đây, hoặc bấm để chọn file<input type="file" id="fileIn" accept=".conf" multiple hidden></div>
   <label class="check" style="margin-top:14px"><input type="checkbox" id="autoCreate" checked> Tạo luôn mỗi file thành 1 tunnel riêng và bật ngay</label>
   <p class="hint" id="importMsg"></p>
   <div class="foot"><button class="btn" data-close>Đóng</button></div>
 </div></dialog>
+
+<dialog id="dlgPia"><form id="fPia" method="dialog">
+  <h3>Thêm proxy từ Private Internet Access</h3>
+  <div class="grid">
+    <label>Tài khoản VPN PIA
+      <input id="piaUser" required autocomplete="off" placeholder="p1234567">
+    </label>
+    <label>Mật khẩu VPN PIA
+      <input id="piaPassword" type="password" required autocomplete="off">
+    </label>
+    <label class="full">Tìm khu vực
+      <input id="piaQuery" type="search" placeholder="Ví dụ Singapore hoặc Sydney" autocomplete="off" disabled>
+    </label>
+    <label class="full">Khu vực
+      <select id="piaRegion" required disabled></select>
+    </label>
+    <label>Số lượng proxy
+      <input id="piaCount" type="number" min="1" max="10" step="1" value="1" required>
+    </label>
+    <label class="check"><input id="piaAuto" type="checkbox" checked> Tạo và bật tunnel ngay</label>
+  </div>
+  <p id="piaStatus" class="hint" role="status"></p>
+  <button type="button" class="btn small" id="piaRetry" hidden>Thử lại</button>
+  <div class="foot">
+    <button type="button" class="btn" data-close>Đóng</button>
+    <button class="btn primary" id="piaSubmit" disabled>Tạo cấu hình PIA</button>
+  </div>
+</form></dialog>
 
 <!-- Thêm NordVPN -->
 <dialog id="dlgNord"><form id="fNord" method="dialog">
@@ -296,6 +422,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 let S={tunnels:[],confs:[],settings:{}}, picked=new Set(), editId=null, logId=null, proto="socks5";
 
 const I={
+ info:'<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v5m0-8h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
  play:'<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>',
  stop:'<rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/>',
  rot:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -318,10 +445,31 @@ async function copy(txt,msg){try{await navigator.clipboard.writeText(txt)}catch{
 const dur=s=>{if(!s)return"";const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h} giờ ${m} phút`:m?`${m} phút`:`${s} giây`};
 const STATUS={online:"Đang chạy",starting:"Đang kết nối",degraded:"Kết nối chập chờn",recovering:"Đang phục hồi",error:"Lỗi",stopped:"Đã tắt"};
 const proxyStr=(t,p)=>{const h=S.settings.export_host||"127.0.0.1";return `${h}:${p}`+(t.username?`:${t.username}:${t.password}`:"")};
-const pBadge=p=>p==="nordvpn"?'<span class="badge nordvpn">Nord</span>':p==="surfshark"?'<span class="badge surfshark">Surf</span>':'<span class="badge custom">WG</span>';
+const PROVIDERS={all:"Tất cả",pia:"PIA",proton:"Proton VPN",expressvpn:"ExpressVPN",hma:"HMA",nordvpn:"NordVPN",surfshark:"Surfshark",custom:"Khác"};
+let provider="all", detailsId=null;
+const pBadge=(p,nordLabel="Nord")=>p==="expressvpn"?'<span class="badge custom">ExpressVPN</span>':p==="hma"?'<span class="badge custom">HMA</span>':p==="proton"?'<span class="badge proton">Proton</span>':p==="pia"?'<span class="badge pia">PIA</span>':p==="nordvpn"?`<span class="badge nordvpn">${nordLabel}</span>`:p==="surfshark"?'<span class="badge surfshark">Surf</span>':'<span class="badge custom">WG</span>';
+
+const nordKeyStorage="spm_nord_source_keys";
+let nordSourceKeys=[];
+try{
+  const stored=JSON.parse(localStorage.getItem(nordKeyStorage));
+  if(Array.isArray(stored))nordSourceKeys=stored.filter(key=>/^[a-f0-9]{8}$/.test(key));
+}catch{}
+
+function numberNordSources(tunnels){
+  const keys=[...new Set(
+    tunnels.filter(t=>t.provider==="nordvpn"&&/^[a-f0-9]{8}$/.test(t.key))
+      .sort((a,b)=>a.created-b.created).map(t=>t.key)
+  )];
+  const added=keys.filter(key=>!nordSourceKeys.includes(key));
+  if(!added.length)return;
+  nordSourceKeys.push(...added);
+  try{localStorage.setItem(nordKeyStorage,JSON.stringify(nordSourceKeys))}catch{}
+}
 
 function render(){
   const T=S.tunnels, on=T.filter(t=>t.status==="online").length, bad=T.filter(t=>["error","degraded","recovering"].includes(t.status)).length;
+  numberNordSources(T);
   $("#tally").innerHTML=`<span><b>${T.length}</b>tunnel</span><span class="on"><b>${on}</b>đang chạy</span>`+(bad?`<span class="off"><b>${bad}</b>có lỗi</span>`:"");
 
   const sk=Object.values(S.shared_keys||{}).some(n=>n>1);
@@ -332,38 +480,62 @@ function render(){
   const dl=$("#dlWp"); if(dl) dl.onclick=downloadWp;
 
   const q=$("#q").value.trim().toLowerCase();
-  const rows=T.filter(t=>!q||[t.name,t.socks_port,t.http_port,t.ip,t.country,t.active_conf].join(" ").toLowerCase().includes(q));
+  const status=$("#statusFilter").value;
+  const matchingStatus={connecting:["starting","recovering"],problem:["degraded","error"]};
+  Object.entries(PROVIDERS).forEach(([key,label])=>{
+    const button=$("#providers").querySelector(`[data-provider="${key}"]`);
+    const count=key==="all"?T.length:T.filter(t=>t.provider===key).length;
+    button.textContent=`${label} (${count})`;
+    button.setAttribute("aria-pressed",provider===key);
+  });
+  const rows=T.filter(t=>
+    (provider==="all"||t.provider===provider) &&
+    (!status||(matchingStatus[status]||[status]).includes(t.status)) &&
+    (!q||[t.name,t.socks_port,t.http_port,t.ip,t.country,t.active_conf].join(" ").toLowerCase().includes(q))
+  );
   picked.forEach(id=>{if(!T.find(t=>t.id===id))picked.delete(id)});
-  $("#selInfo").textContent=picked.size?`Đã chọn ${picked.size} tunnel`:"Chọn tunnel để thao tác hàng loạt";
-  $$("[data-bulk],#btnExport").forEach(b=>b.disabled=!T.length||(b.dataset.bulk&&!picked.size));
-
-  if(!T.length){
-    $("#list").innerHTML=`<div class="empty"><h2>Chưa có tunnel nào</h2>
-      <ol><li>${S.wireproxy?"Đã có wireproxy ("+esc(S.wireproxy)+")":"Tải wireproxy bằng nút ở trên"}</li>
-      <li>Tải file .conf từ Surfshark hoặc bấm <b>Thêm NordVPN</b> để tự động tạo proxy</li>
-      <li>Bấm <b>Nạp file .conf</b> hoặc <b>Thêm NordVPN</b> để bắt đầu</li></ol>
-      <button class="btn" data-open="dlgImport">Nạp file .conf</button> <button class="btn primary" data-open="dlgNord">Thêm NordVPN</button></div>`;
+  $("#selInfo").textContent=`Đã chọn ${picked.size} tunnel`;
+  $("#bulkBar").hidden=!picked.size;
+  if($("#dlgDetails").open)renderDetails();
+  if(!rows.length){
+    $("#list").innerHTML=T.length
+      ?'<div class="empty"><h2>Không tìm thấy tunnel</h2><p>Thử đổi bộ lọc hoặc từ khóa.</p></div>'
+      :'<div class="empty"><h2>Chưa có tunnel nào</h2><button class="btn primary" data-open="dlgAdd">+ Thêm proxy</button></div>';
     bindOpeners(); return;
   }
+  const protocol=$("#portProtocol").value;
+  const protocolLabel=protocol==="http"?"HTTP":"SOCKS5";
   const f=document.activeElement?.dataset?.focus;
-  const all=rows.length&&rows.every(t=>picked.has(t.id));
-  $("#list").innerHTML=`<div class="row head"><input type="checkbox" id="pickAll" ${all?"checked":""} aria-label="Chọn tất cả"><span></span><span>Tunnel</span><span>SOCKS5</span><span>HTTP</span><span>IP ra ngoài</span><span>Tình trạng</span><span></span></div>`+
-  rows.map(t=>{
-    const loc=t.confs.length>1?`${t.active_conf} (${t.confs.indexOf(t.active_conf)+1}/${t.confs.length} vị trí)`:t.active_conf;
-    const sub=t.error?`<small class="err">${esc(t.error)}</small>`:t.ip?`<small>${esc(t.colo?"Cloudflare "+t.colo:"")}${t.endpoint?" qua "+esc(t.endpoint):""}</small>`:`<small>${esc(t.endpoint||"")}</small>`;
-    const rot=t.rotate_minutes?(t.next_rotate!=null?`Đổi IP sau <b>${dur(Math.max(0,t.next_rotate))}</b>`:`Đổi IP mỗi ${t.rotate_minutes} phút`):"";
+  const all=rows.every(t=>picked.has(t.id));
+  $("#list").innerHTML=`<div class="row head">
+    <input type="checkbox" id="pickAll" ${all?"checked":""} aria-label="Chọn tất cả tunnel đang hiển thị">
+    <span>Cổng ${protocolLabel}</span><span>Nguồn</span><span>Quốc gia</span><span>Chế độ</span>
+    <span>Trạng thái</span><span>IP thực tế</span><span title="Thời gian phản hồi qua proxy">Ping</span><span>Thao tác</span>
+  </div>`+rows.map(t=>{
+    const port=protocol==="http"?t.http_port:t.socks_port;
+    const nordNumber=nordSourceKeys.indexOf(t.key)+1;
+    const mode=t.rotate_minutes?`Tự xoay (${t.rotate_minutes} phút)`:"Thủ công";
+    const next=t.rotate_minutes&&t.next_rotate!=null?`Còn ${dur(Math.max(0,t.next_rotate))||"0 giây"}`:"";
     return `<div class="row ${t.running?"":"off"} ${picked.has(t.id)?"picked":""}">
       <input type="checkbox" data-pick="${t.id}" ${picked.has(t.id)?"checked":""} aria-label="Chọn ${esc(t.name)}">
-      <span class="led ${t.status}" title="${STATUS[t.status]||t.status}"></span>
-      <div class="name"><div>${pBadge(t.provider)}<strong>${esc(t.name)}</strong></div><small>${esc(loc)}</small></div>
-      <button class="port ps" data-copy="${esc(proxyStr(t,t.socks_port))}" title="Sao chép proxy SOCKS5"><span class="n">${t.socks_port}</span><span class="p">SOCKS5${t.username?" có mật khẩu":""}</span></button>
-      <button class="port ph" data-copy="${esc(proxyStr(t,t.http_port))}" title="Sao chép proxy HTTP"><span class="n">${t.http_port}</span><span class="p">HTTP</span></button>
-      <div class="exit">${t.ip?`<span class="ip">${esc(t.ip)}</span><span class="cc">${esc(t.country)}</span>`:`<span style="color:var(--muted)">${t.running?"Đang lấy IP":"—"}</span>`}${sub}</div>
-      <div class="health"><div>${STATUS[t.status]||t.status}${t.latency!=null?` <b>${t.latency} ms</b>`:""}</div>
-        <div>${t.uptime?"Chạy "+dur(t.uptime):""}</div>${t.restarts?`<div>Tự phục hồi ${t.restarts} lần</div>`:""}${rot?`<div>${rot}</div>`:""}</div>
-      <div class="ops">${t.enabled?ico("stop","Tắt","stop",t.id):ico("play","Bật","start",t.id)}${ico("rot","Đổi IP ngay","rotate",t.id)}${ico("edit","Sửa","edit",t.id)}${ico("log","Nhật ký","log",t.id)}</div>
+      <div class="name">
+        <button class="port" data-copy="${esc(proxyStr(t,port))}" data-focus="port-${t.id}" aria-label="Sao chép cổng ${protocolLabel} ${port}"><span class="n">${port}</span></button>
+      </div>
+      <div>${pBadge(t.provider,nordNumber?`NORD ${String(nordNumber).padStart(2,"0")}`:undefined)}</div>
+      <div>${esc(t.country||"—")}</div>
+      <div class="mode">${mode}${next?`<small>${next}</small>`:""}</div>
+      <div class="health">
+        <div class="tunnel-status"><span class="led ${esc(t.status)}"></span>${esc(STATUS[t.status]||t.status)}</div>
+      </div>
+      <div class="exit">
+        <span class="ip">${esc(t.ip||(t.running?"Đang lấy IP":"—"))}</span>
+        ${t.error?`<small class="err">${esc(t.error)}</small>`:""}
+      </div>
+      <div class="health"><span class="latency" title="Thời gian phản hồi qua proxy">${t.latency==null?"—":`${t.latency} ms`}</span></div>
+      <div class="ops">${t.enabled?ico("stop","Tắt","stop",t.id):ico("play","Bật","start",t.id)}${ico("rot","Đổi IP ngay","rotate",t.id)}${ico("info","Xem chi tiết","details",t.id)}${ico("edit","Sửa","edit",t.id)}${ico("log","Nhật ký","log",t.id)}</div>
     </div>`}).join("");
   if(f){const el=document.querySelector(`[data-focus="${f}"]`);el&&el.focus()}
+  $("#pickAll").indeterminate=!all&&rows.some(t=>picked.has(t.id));
   $("#pickAll").onchange=e=>{rows.forEach(t=>e.target.checked?picked.add(t.id):picked.delete(t.id));render()};
 }
 
@@ -371,15 +543,21 @@ function renderConfs(){
   const C=S.confs;
   $("#confList").innerHTML=C.length?`<div class="row head"><span>Tên file</span><span>Server</span><span>Khóa</span><span>Dùng bởi</span><span></span></div>`+
    C.map(c=>`<div class="row"><div style="overflow:hidden;text-overflow:ellipsis">${pBadge(c.provider)}<strong>${esc(c.name)}</strong></div><span style="overflow:hidden;text-overflow:ellipsis">${esc(c.endpoint)}</span>
-    <span class="key" title="Dấu vân tay khóa riêng — file cùng dấu dùng chung 1 cặp khóa">#${esc(c.key)}</span>
+    <span class="key">${c.key?"#"+esc(c.key):"—"}</span>
     <span style="color:var(--muted);font-size:14px">${c.used_by.length?esc(c.used_by.join(", ")):"Chưa dùng"}</span>
     <span class="ops"><button class="btn small danger" data-delconf="${esc(c.name)}" ${c.used_by.length?"disabled title='Xóa tunnel đang dùng file này trước'":""}>Xóa</button></span></div>`).join("")
-   :`<div class="empty"><h2>Chưa có file cấu hình</h2><p>Nạp file .conf WireGuard tải từ Surfshark hoặc bấm <b>Thêm NordVPN</b> để bắt đầu.</p><br><button class="btn" data-open="dlgImport">Nạp file .conf</button> <button class="btn primary" data-open="dlgNord">Thêm NordVPN</button></div>`;
+   :`<div class="empty"><h2>Chưa có file cấu hình</h2><button class="btn primary" data-open="dlgAdd">+ Thêm proxy</button></div>`;
   bindOpeners();
 }
 
 async function refresh(){
-  try{S=await api("/api/state");render();renderConfs()}catch(e){$("#banner").innerHTML=`<div class="banner" style="border-left-color:var(--bad)">Mất kết nối tới ứng dụng: ${esc(e.message)}. Kiểm tra ứng dụng còn chạy không.</div>`}
+  try{
+    S=await api("/api/state");
+    // Also label tagged files when the page is served by an older running backend.
+    for(const tunnel of S.tunnels)if(/^proton_/i.test(tunnel.active_conf))tunnel.provider="proton";
+    for(const conf of S.confs)if(/^proton_/i.test(conf.name))conf.provider="proton";
+    render();renderConfs();
+  }catch(e){$("#banner").innerHTML=`<div class="banner" style="border-left-color:var(--bad)">Mất kết nối tới ứng dụng: ${esc(e.message)}. Kiểm tra ứng dụng còn chạy không.</div>`}
 }
 
 /* ---- sự kiện ---- */
@@ -387,13 +565,98 @@ function bindOpeners(){$$("[data-open]").forEach(b=>b.onclick=()=>openDlg(b.data
 $$("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
 $$(".tabs button").forEach(b=>b.onclick=()=>{$$(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));$("#tab-tunnels").hidden=b.dataset.tab!=="tunnels";$("#tab-confs").hidden=b.dataset.tab!=="confs"});
 $("#q").oninput=render;
+$("#statusFilter").onchange=render;
+$("#portProtocol").onchange=render;
+Object.keys(PROVIDERS).forEach(key=>{
+  const button=document.createElement("button");
+  button.className="btn small";
+  button.dataset.provider=key;
+  button.onclick=()=>{provider=key;render()};
+  $("#providers").append(button);
+});
+$("#clearPicked").onclick=()=>{picked.clear();render();$("#q").focus()};
+$$("[data-source]").forEach(button=>button.onclick=()=>{
+  $("#dlgAdd").close();
+  openDlg(button.dataset.source);
+});
+function renderDetails(){
+  const t=S.tunnels.find(item=>item.id===detailsId);
+  if(!t){$("#dlgDetails").close();return}
+  $("#detailsName").textContent=t.name;
+  $("#detailsAuth").hidden=t.protocol!=="openvpn";
+  const fields=[
+    ["Nhà cung cấp",PROVIDERS[t.provider]],["Trạng thái",STATUS[t.status]],
+    ["Cấu hình đang dùng",t.active_conf],["Máy chủ",t.endpoint],
+    ["IP thoát",t.ip],["Quốc gia",t.country],
+    ["Độ trễ kiểm tra",t.latency==null?"—":`${t.latency} ms`],
+    ["Lần kiểm tra gần nhất",t.last_check?new Date(t.last_check*1000).toLocaleString("vi-VN"):"—"],
+    ["Lịch đổi IP",t.rotate_minutes?`Mỗi ${t.rotate_minutes} phút`:"Tắt"]
+  ];
+  if(t.error)fields.push(["Thông báo",t.error]);
+  $("#detailsList").innerHTML=fields.map(([label,value])=>`<dt>${label}</dt><dd>${esc(value||"—")}</dd>`).join("");
+}
+let ovpnProvider="", ovpnTunnel=null;
+function openOvpn(provider, tunnel=null){
+  if($("#ovpnSubmit").disabled)return;
+  ovpnProvider=provider;
+  ovpnTunnel=tunnel;
+  $("#fOvpn").reset();
+  $("#ovpnTitle").textContent=tunnel?"Đăng nhập OpenVPN":`Thêm proxy từ ${PROVIDERS[provider]}`;
+  $("#ovpnHelp").textContent=tunnel?"Thông tin đăng nhập chỉ dùng trong phiên ứng dụng hiện tại.":"Dùng file .ovpn có chứng chỉ CA nhúng và thông tin đăng nhập OpenVPN do nhà cung cấp cấp.";
+  $("#ovpnFilesLabel").hidden=$("#ovpnAutoLabel").hidden=Boolean(tunnel);
+  $("#ovpnFiles").required=!tunnel;
+  $("#ovpnMsg").textContent="";
+  $("#dlgOvpn").showModal();
+}
+$("#detailsAuth").onclick=()=>{
+  const tunnel=S.tunnels.find(t=>t.id===detailsId);
+  if(!tunnel)return;
+  $("#dlgDetails").close();
+  openOvpn(tunnel.provider,tunnel.id);
+};
+$("#dlgOvpn").addEventListener("close",()=>{$("#ovpnPassword").value=""});
+$("#fOvpn").onsubmit=async event=>{
+  event.preventDefault();
+  const submit=$("#ovpnSubmit"), message=$("#ovpnMsg");
+  const username=$("#ovpnUser").value, password=$("#ovpnPassword").value;
+  const files=[...$("#ovpnFiles").files], autoCreate=$("#ovpnAuto").checked;
+  if(submit.disabled)return;
+  if(!ovpnTunnel&&files.length>20){message.textContent="Mỗi lần nạp tối đa 20 file.";return}
+  submit.disabled=true;
+  $("#ovpnPassword").value="";
+  message.textContent="Đang xử lý…";
+  try{
+    if(ovpnTunnel){
+      await api("/api/ovpn/auth",{id:ovpnTunnel,username,password});
+      $("#dlgOvpn").close();
+      toast("Đã cập nhật đăng nhập OpenVPN");
+    }else{
+      const result=await api("/api/ovpn/import",{
+        provider:ovpnProvider,username,password,auto_create:autoCreate,
+        files:await Promise.all(files.map(async file=>({name:file.name,content:await file.text()})))
+      });
+      const summary=`Đã nạp ${result.saved.length} file, tạo ${result.created} tunnel.`;
+      if(result.errors.length){
+        message.textContent=`${summary} ${result.errors.join(" · ")}`;
+      }else{
+        $("#dlgOvpn").close();
+        toast(summary);
+      }
+    }
+    refresh();
+  }catch(error){message.textContent=error.message}
+  finally{submit.disabled=false}
+};
+$("#detailsLog").onclick=()=>{$("#dlgDetails").close();openLog(detailsId)};
+$("#detailsEdit").onclick=()=>{$("#dlgDetails").close();openTunnel(detailsId)};
 
 document.addEventListener("click",async e=>{
-  const c=e.target.closest("[data-copy]"); if(c) return copy(c.dataset.copy,"Đã sao chép "+c.dataset.copy);
+  const c=e.target.closest("[data-copy]"); if(c) return copy(c.dataset.copy,"Đã sao chép proxy");
   const p=e.target.closest("[data-pick]"); if(p){p.checked?picked.add(p.dataset.pick):picked.delete(p.dataset.pick);return render()}
   const d=e.target.closest("[data-delconf]"); if(d){if(!confirm("Xóa file "+d.dataset.delconf+"?"))return;try{await api("/api/confs/delete",{name:d.dataset.delconf});refresh()}catch(x){toast(x.message)}return}
   const a=e.target.closest("[data-act]"); if(!a) return;
   const id=a.dataset.id, act=a.dataset.act;
+  if(act==="details"){detailsId=id;renderDetails();$("#dlgDetails").showModal();return}
   if(act==="edit") return openTunnel(id);
   if(act==="log") return openLog(id);
   try{await api(`/api/tunnels/${id}/${act}`,{});toast({start:"Đã bật",stop:"Đã tắt",rotate:"Đang đổi IP"}[act]);refresh()}catch(x){toast(x.message)}
@@ -415,6 +678,15 @@ async function loadNordCountries(){
 }
 
 function openDlg(id){
+  if(id==="expressvpn"||id==="hma")return openOvpn(id);
+  if(id==="protonImport"||id==="dlgImport"){
+    protonImport=id==="protonImport";
+    $("#importTitle").textContent=protonImport?"Thêm proxy từ Proton VPN":"Nạp file cấu hình WireGuard";
+    $("#protonHelp").hidden=!protonImport;
+    $("#importMsg").textContent="";
+    id="dlgImport";
+  }
+  if(id==="dlgPia")loadPiaRegions();
   if(id==="dlgTunnel") return openTunnel(null);
   if(id==="dlgSettings") fillSettings();
   if(id==="dlgNord"){
@@ -426,26 +698,100 @@ function openDlg(id){
 }
 
 /* ---- nạp file ---- */
+let protonImport=false;
 const drop=$("#drop"), fileIn=$("#fileIn");
 drop.onclick=()=>fileIn.click(); drop.onkeydown=e=>{if(e.key==="Enter"||e.key===" ")fileIn.click()};
 drop.ondragover=e=>{e.preventDefault();drop.classList.add("over")}; drop.ondragleave=()=>drop.classList.remove("over");
 drop.ondrop=e=>{e.preventDefault();drop.classList.remove("over");upload(e.dataTransfer.files)};
 fileIn.onchange=()=>{upload(fileIn.files);fileIn.value=""};
 async function upload(list){
-  const files=await Promise.all([...list].map(async f=>({name:f.name,content:await f.text()})));
-  if(!files.length)return;
+  const selected=[...list], proton=protonImport, autoCreate=$("#autoCreate").checked;
+  if(!selected.length)return;
   const m=$("#importMsg"); m.textContent="Đang nạp...";
   try{
+    const files=await Promise.all(selected.map(async file=>{
+      const suffix=proton?`_${crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,"0")}`:"";
+      const label=file.name.replace(/\.conf$/i,"").replace(/^proton_/i,"").slice(0,90);
+      const name=proton?`proton_${label}${suffix}.conf`:file.name;
+      return {name,content:await file.text()};
+    }));
     const r=await api("/api/confs/upload",{files});
     let msg=`Đã nạp ${r.saved.length} file.`;
-    if($("#autoCreate").checked&&r.saved.length){
-      const c=await api("/api/tunnels/bulk_create",{confs:r.saved,enabled:true,random_server:true});
+    if(autoCreate&&r.saved.length){
+      const c=await api("/api/tunnels/bulk_create",{confs:r.saved,enabled:true,random_server:!proton});
       msg+=` Đã tạo ${c.created.length} tunnel.`;
     }
     if(r.errors.length) msg+=" Lỗi: "+r.errors.join("; ");
     m.textContent=msg; refresh();
   }catch(x){m.textContent=x.message}
 }
+
+let piaRegions=[];
+function renderPiaRegions(){
+  const select=$("#piaRegion"), query=$("#piaQuery").value.trim().toLowerCase();
+  const previous=select.value;
+  const matches=piaRegions.filter(region=>{
+    const country=/^ca(?:_|$)/i.test(region.id)?"Canada":"";
+    return `${region.name} ${region.id} ${country}`.toLowerCase().includes(query);
+  });
+  select.replaceChildren(new Option(matches.length?"Chọn khu vực":"Không tìm thấy khu vực",""));
+  for(const region of matches)select.add(new Option(region.name,region.id));
+  if(matches.some(region=>region.id===previous))select.value=previous;
+  select.disabled=!matches.length;
+  $("#piaSubmit").disabled=!select.value;
+}
+async function loadPiaRegions(){
+  const select=$("#piaRegion"), query=$("#piaQuery"), status=$("#piaStatus"), retry=$("#piaRetry");
+  $("#piaSubmit").disabled=true;
+  query.disabled=select.disabled=true;
+  retry.hidden=true;
+  status.textContent="Đang tải khu vực PIA…";
+  select.replaceChildren(new Option("Đang tải…",""));
+  try{
+    const {regions}=await api("/api/pia/regions");
+    if(!regions.length)throw new Error("PIA chưa có khu vực WireGuard khả dụng.");
+    piaRegions=regions;
+    query.disabled=false;
+    query.value="";
+    renderPiaRegions();
+    status.textContent="";
+  }catch(error){
+    status.textContent=error.message;
+    select.replaceChildren(new Option("Không tải được khu vực",""));
+    retry.hidden=false;
+  }
+}
+$("#piaQuery").oninput=renderPiaRegions;
+$("#piaRegion").onchange=()=>{$("#piaSubmit").disabled=!$("#piaRegion").value};
+$("#piaRetry").onclick=loadPiaRegions;
+$("#dlgPia").addEventListener("close",()=>{$("#piaPassword").value=""});
+$("#fPia").onsubmit=async event=>{
+  event.preventDefault();
+  const submit=$("#piaSubmit"), status=$("#piaStatus");
+  if(submit.disabled)return;
+  submit.disabled=true;
+  status.textContent="Đang đăng ký cấu hình WireGuard với PIA…";
+  $("#piaQuery").disabled=$("#piaRegion").disabled=true;
+  const password=$("#piaPassword");
+  const payload={
+    username:$("#piaUser").value.trim(), password:password.value,
+    region:$("#piaRegion").value, count:$("#piaCount").valueAsNumber,
+    auto_create:$("#piaAuto").checked
+  };
+  password.value="";
+  try{
+    const result=await api("/api/pia/generate",payload);
+    $("#dlgPia").close();
+    const created=Array.isArray(result.created)?result.created.length:Number(Boolean(result.created));
+    const saved=Array.isArray(result.saved)?result.saved.length:Number(Boolean(result.saved));
+    toast(created?`Đã tạo ${created} tunnel PIA`:`Đã lưu ${saved} cấu hình PIA`);
+    refresh();
+  }catch(error){status.textContent=error.message}
+  finally{
+    $("#piaQuery").disabled=$("#piaRegion").disabled=false;
+    submit.disabled=!$("#piaRegion").value;
+  }
+};
 
 /* ---- NordVPN ---- */
 $("#fNord").onsubmit=async e=>{
